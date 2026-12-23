@@ -2,27 +2,14 @@
   "name": "warungku-spl",
   "version": "1.0.0",
   "private": true,
-  "description": "Software Product Line (SPL) Pemesanan Restoran WarungKu",
+  "description": "Software Product Line Pemesanan Restoran WarungKu",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "npx prisma migrate deploy && node dist/server.js",
     "test": "vitest run",
-    "prisma:migrate:deploy": "npx prisma migrate deploy"
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "client:dev": "npm --prefix client run dev",
-    "client:build": "npm --prefix client run build",
-    "client:install": "npm --prefix client install",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
-    "prisma:migrate:deploy": "prisma migrate deploy",
-    "prisma:studio": "prisma studio",
-    "docker:up": "docker compose up -d",
-    "docker:down": "docker compose down",
-    "docker:logs": "docker compose logs -f api"
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "keywords": [
     "warungku",
@@ -49,7 +36,6 @@
     "@types/express": "^5.0.0",
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^20.17.10",
-    "@vitest/coverage-v8": "^2.1.8",
     "prisma": "^5.22.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
