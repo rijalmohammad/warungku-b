@@ -1,33 +1,51 @@
+import "dotenv/config";
 import cors from "cors";
-import express, { type Express } from "express";
-import { getActiveConfig } from "./core/config/loader";
+import express, { type Express, Request } from "express";
+import * as authRoutes from "./core/auth/route";
+import * as menuRoutes from "./core/menu/route";
+import { authMiddleware, AUTHENTICATED } from "./middleware/auth";
 import { errorHandler, notFoundHandler } from "./core/middleware/errorHandler";
 
 /**
- * Membuat instance Express. Konfigurasi produk harus sudah diinisialisasi
- * (lihat server.ts) karena feature gate membaca singleton runtime.
+ * Factory membuat instance Express app.
  */
 export function createApp(): Express {
   const app = express();
 
+  // --- Konfigurasi CORS (perbaikan untuk Vercel + Railway) ---
+  // origin: true akan memetakan origin request ke header Access-Control-Allow-Origin.
+  // Ini memungkinkan Vercel domain berkomunikasi dengan Railway backend.
+  // Methods & headers di-specifikasi agar preflight request optimal.
+  app.use(
+    cors({
+      origin: true,
+      methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Content-Type", "Authorization"],
+      credentials: true,
+    })
+  );
+
+  // --- Konfigurasi Umum ---
   app.disable("x-powered-by");
-  app.use(cors());
   app.use(express.json({ limit: "1mb" }));
 
-  app.get("/api/health", (_req, res) => {
-    const config = getActiveConfig();
-    res.status(200).json({
+  // --- Health Check (tanpa autentikasi) ---
+  app.get("/api/health", (_req: Request, res) => {
+    res.json({
       status: "ok",
-      product: config.product,
-      productName: config.name,
-      uptimeSeconds: Math.round(process.uptime()),
-      timestamp: new Date().toISOString(),
+      product: "P1",
+      productName: "Warung Basic",
+      uptime: Math.round(process.uptime()),
     });
   });
 
-  // Modul fitur (auth, menu, orders, dst.) dipasang pada iterasi berikutnya.
-  // Endpoint opsional nantinya WAJIB melewati requireFeature() (FR-CFG-02).
+  // --- Auth Routes ---
+  app.use("/api/auth", authRoutes.authRoutes);
 
+  // --- Menu Routes (diberi proteksi RBAC) ---
+  app.use("/api/menu-items", authMiddleware(AUTHENTICATED), menuRoutes.menuRoutes);
+
+  // --- Error Handlers (wajib paling akhir) ---
   app.use(notFoundHandler);
   app.use(errorHandler);
 
