@@ -1,0 +1,23 @@
+{
+  "product": "P3",
+  "name": "Cloud Kitchen",
+  "outlet": {
+    "name": "WarungKu Kitchen",
+    "address": "Jl. Industri Raya No. 45, Surabaya",
+    "qrisImage": "https://cdn.warungku.id/qris.jpg",
+    "bankAccount": "BCA 123456789 a.n WarungKu"
+  },
+  "features": {
+    "channels": ["TAKEAWAY", "DELIVERY"],
+    "tableManagement": false,
+    "qrSelfOrder": false,
+    "kitchenDisplay": true,
+    "paymentMethods": ["CASH", "QRIS", "BANK_TRANSFER"],
+    "paymentTiming": "PAY_FIRST",
+    "menuCategories": true,
+    "itemOptions": true,
+    "loyaltyPoints": false,
+    "csvExport": true,
+    "language": "en"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "product": "P2",
+  "name": "Kafe Dine-in",
+  "outlet": {
+    "name": "WarungKu Kopi",
+    "address": "Jl. Merdeka No. 12, Jakarta",
+    "qrisImage": "https://cdn.warungku.id/qris.jpg",
+    "bankAccount": null
+  },
+  "features": {
+    "channels": ["DINE_IN", "TAKEAWAY"],
+    "tableManagement": true,
+    "qrSelfOrder": true,
+    "kitchenDisplay": true,
+    "paymentMethods": ["CASH", "QRIS"],
+    "paymentTiming": "PAY_LATER",
+    "menuCategories": true,
+    "itemOptions": true,
+    "loyaltyPoints": true,
+    "csvExport": false,
+    "language": "id"
+  }
+}

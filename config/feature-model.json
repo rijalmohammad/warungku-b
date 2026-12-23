@@ -1,0 +1,69 @@
+{
+  "name": "WarungKu Feature Model",
+  "version": "1.0.0",
+  "description": "Model variabilitas SPL WarungKu. Digunakan oleh Feature Validator Engine (FR-CFG-01) saat startup.",
+  "mandatory": [
+    "auth",
+    "menu",
+    "orders",
+    "payments",
+    "reports",
+    "sse"
+  ],
+  "variationPoints": {
+    "channels": {
+      "type": "multiple",
+      "domain": ["DINE_IN", "TAKEAWAY", "DELIVERY"],
+      "min": 1
+    },
+    "paymentMethods": {
+      "type": "multiple",
+      "domain": ["CASH", "QRIS", "BANK_TRANSFER"],
+      "min": 1
+    },
+    "paymentTiming": {
+      "type": "single",
+      "domain": ["PAY_FIRST", "PAY_LATER"]
+    },
+    "language": {
+      "type": "single",
+      "domain": ["id", "en"]
+    },
+    "tableManagement": { "type": "boolean" },
+    "qrSelfOrder": { "type": "boolean" },
+    "kitchenDisplay": { "type": "boolean" },
+    "menuCategories": { "type": "boolean" },
+    "itemOptions": { "type": "boolean" },
+    "loyaltyPoints": { "type": "boolean" },
+    "csvExport": { "type": "boolean" }
+  },
+  "constraints": [
+    {
+      "id": "C1",
+      "type": "implies",
+      "when": { "dineIn": true },
+      "require": { "tableManagement": true },
+      "description": "DineIn => TableManagement (FR-ORD-05): pesanan makan di tempat wajib terhubung ke meja."
+    },
+    {
+      "id": "C2",
+      "type": "implies",
+      "when": { "qrSelfOrder": true },
+      "require": { "dineIn": true },
+      "description": "QRSelfOrder => DineIn: pesanan mandiri QR selalu merupakan makan di tempat."
+    },
+    {
+      "id": "C3",
+      "type": "implies",
+      "when": { "payLater": true },
+      "require": { "dineIn": true },
+      "description": "PayLater => DineIn: hanya pelanggan makan di tempat yang dapat membayar setelah makan."
+    },
+    {
+      "id": "C4",
+      "type": "mutex",
+      "features": ["delivery", "payLater"],
+      "description": "not(Delivery and PayLater): pesanan pesan antar wajib dibayar di awal."
+    }
+  ]
+}

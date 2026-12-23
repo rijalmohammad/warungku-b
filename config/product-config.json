@@ -1,0 +1,23 @@
+{
+  "product": "P1",
+  "name": "Warung Basic",
+  "outlet": {
+    "name": "WarungKu",
+    "address": "Jl. Contoh No. 1",
+    "qrisImage": null,
+    "bankAccount": null
+  },
+  "features": {
+    "channels": ["TAKEAWAY"],
+    "tableManagement": false,
+    "qrSelfOrder": false,
+    "kitchenDisplay": false,
+    "paymentMethods": ["CASH"],
+    "paymentTiming": "PAY_FIRST",
+    "menuCategories": false,
+    "itemOptions": false,
+    "loyaltyPoints": false,
+    "csvExport": false,
+    "language": "id"
+  }
+}

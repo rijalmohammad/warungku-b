@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: warungku-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: warungku
+      POSTGRES_PASSWORD: warungku
+      POSTGRES_DB: warungku
+    ports:
+      - "5433:5432"
+    volumes:
+      - warungku_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U warungku -d warungku"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: warungku-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: postgresql://warungku:warungku@db:5432/warungku?schema=public
+      PRODUCT_CONFIG_PATH: config/products/p1-warung-basic.json
+      FEATURE_MODEL_PATH: config/feature-model.json
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  warungku_pgdata:
