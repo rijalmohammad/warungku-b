@@ -4,6 +4,8 @@ import MenuManagement from "./components/MenuManagement";
 import OrderBoard from "./components/OrderBoard";
 import SalesReport from "./components/SalesReport";
 import TableBoard from "./components/TableBoard";
+import KdsBoard from "./components/KdsBoard";
+import PublicOrderPage from "./components/PublicOrderPage";
 import type { FeatureFlags } from "./components/OrderForm";
 import "./index.css";
 
@@ -28,15 +30,34 @@ type LoadState =
   | { kind: "authenticated"; user: AuthUser }
   | { kind: "unauthenticated" };
 
-type Tab = "orders" | "tables" | "menu" | "report";
+type Tab = "orders" | "tables" | "kds" | "menu" | "report";
 
 const FALLBACK_FEATURES: FeatureFlags = {
   channels: ["TAKEAWAY"],
   tableManagement: false,
   paymentTiming: "PAY_FIRST",
+  kitchenDisplay: false,
+  qrSelfOrder: false,
 };
 
+function getPublicTableToken(): string | null {
+  const params = new URLSearchParams(window.location.search);
+  const fromQuery = params.get("table");
+  if (fromQuery && fromQuery.trim().length > 0) return fromQuery.trim();
+  const match = window.location.pathname.match(/^\/qr\/([^/]+)\/?$/);
+  if (match) return decodeURIComponent(match[1]);
+  return null;
+}
+
 export default function App() {
+  const publicToken = getPublicTableToken();
+  if (publicToken) {
+    return <PublicOrderPage token={publicToken} />;
+  }
+  return <StaffApp />;
+}
+
+function StaffApp() {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [token, setToken] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("orders");
@@ -72,13 +93,24 @@ export default function App() {
 
   useEffect(() => {
     if (state.kind !== "authenticated" || !token) return;
+    const currentState = state;
     fetch(`${API_BASE}/api/config`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: ActiveConfig | null) => setConfig(data))
+      .then((data: ActiveConfig | null) => {
+        setConfig(data);
+        if (data?.features.kitchenDisplay) {
+          const roles = currentState.user.roles;
+          const kitchenOnly =
+            roles.includes("KITCHEN") &&
+            !roles.includes("CASHIER") &&
+            !roles.includes("OWNER");
+          if (kitchenOnly) setTab("kds");
+        }
+      })
       .catch(() => setConfig(null));
-  }, [state.kind, token]);
+  }, [state, token]);
 
   const handleLogin = async (creds: { email: string; password: string }) => {
     try {
@@ -91,6 +123,7 @@ export default function App() {
       if (response.ok && data.token) {
         localStorage.setItem("warungku_token", data.token);
         setToken(data.token);
+        setConfig(null);
         setState({ kind: "authenticated", user: data.user });
         setTab(
           data.user.roles.includes("CASHIER") || data.user.roles.includes("OWNER")
@@ -124,11 +157,13 @@ export default function App() {
     );
   }
 
-  const canUseOrdersBoard =
-    state.user.roles.includes("CASHIER") || state.user.roles.includes("OWNER");
-  const isOwner = state.user.roles.includes("OWNER");
+  const roles = state.user.roles;
+  const canUseOrdersBoard = roles.includes("CASHIER") || roles.includes("OWNER");
+  const isOwner = roles.includes("OWNER");
+  const isKitchen = roles.includes("KITCHEN");
   const features: FeatureFlags = config?.features ?? FALLBACK_FEATURES;
   const canUseTables = canUseOrdersBoard && features.tableManagement;
+  const canUseKds = features.kitchenDisplay && (isKitchen || canUseOrdersBoard);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-12">
@@ -142,7 +177,7 @@ export default function App() {
             {config?.outlet.name ?? "WarungKu"}
           </h1>
           <p className="mt-1 text-slate-500">
-            Masuk sebagai {state.user.name} ({state.user.roles.join(", ")})
+            Masuk sebagai {state.user.name} ({roles.join(", ")})
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -157,6 +192,19 @@ export default function App() {
               }`}
             >
               Papan Pesanan
+            </button>
+          )}
+          {canUseKds && (
+            <button
+              type="button"
+              onClick={() => setTab("kds")}
+              className={`rounded-lg px-4 py-2 text-sm ${
+                tab === "kds"
+                  ? "bg-brand-600 text-white"
+                  : "border border-slate-300 text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              Dapur (KDS)
             </button>
           )}
           {canUseTables && (
@@ -207,17 +255,19 @@ export default function App() {
       </header>
 
       {tab === "orders" && canUseOrdersBoard ? (
-        <OrderBoard token={token} roles={state.user.roles} features={features} />
+        <OrderBoard token={token} roles={roles} features={features} />
+      ) : tab === "kds" && canUseKds ? (
+        <KdsBoard token={token} roles={roles} />
       ) : tab === "tables" && canUseTables ? (
-        <TableBoard token={token} roles={state.user.roles} />
+        <TableBoard token={token} roles={roles} qrSelfOrder={features.qrSelfOrder} />
       ) : tab === "report" && isOwner ? (
         <SalesReport token={token} />
       ) : (
-        <MenuManagement token={token} roles={state.user.roles} />
+        <MenuManagement token={token} roles={roles} />
       )}
 
       <footer className="mt-8 text-xs text-slate-400">
-        Iterasi 5 — Kanal Makan di Tempat, Manajemen Meja, Pesan Antar &amp; Bayar di Akhir
+        Iterasi 6 — Layar Dapur (KDS), Pesan Mandiri QR &amp; Rilis P2 (Milestone 2)
       </footer>
     </main>
   );

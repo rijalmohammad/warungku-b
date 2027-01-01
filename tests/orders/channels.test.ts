@@ -126,7 +126,7 @@ describe("Kanal DINE_IN — Batasan C1 / FR-ORD-05 (P2)", () => {
         },
       },
       include: {
-        orderItems: true,
+        orderItems: { include: { menuItem: { select: { name: true } } } },
         deliveryInfo: true,
         payments: true,
         table: { select: { id: true, number: true } },
@@ -258,7 +258,7 @@ describe("Kanal DELIVERY — FR-ORD-07 / P3", () => {
         },
       },
       include: {
-        orderItems: true,
+        orderItems: { include: { menuItem: { select: { name: true } } } },
         deliveryInfo: true,
         payments: true,
         table: { select: { id: true, number: true } },
@@ -299,7 +299,7 @@ describe("Kanal DELIVERY — FR-ORD-07 / P3", () => {
         },
       },
       include: {
-        orderItems: true,
+        orderItems: { include: { menuItem: { select: { name: true } } } },
         deliveryInfo: true,
         payments: true,
         table: { select: { id: true, number: true } },

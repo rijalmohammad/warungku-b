@@ -41,6 +41,11 @@ enum PaymentMethod {
   BANK_TRANSFER
 }
 
+enum OrderSource {
+  STAFF
+  QR
+}
+
 // ------------------------------------------------------
 // CORE MODELS (Inti)
 // ------------------------------------------------------
@@ -84,6 +89,7 @@ model Order {
   code         String // Kode harian unik, reset harian (FR-ORD-02)
   channel      Channel
   status       OrderStatus  @default(NEW)
+  source       OrderSource  @default(STAFF) // Penanda pesanan mandiri QR (FR-QR-03)
   customerName String?
   cancelReason String?
   total        Int // Dihitung ulang di server (NFR-08)

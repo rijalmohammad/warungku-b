@@ -9,6 +9,7 @@ import * as reportRoutes from "./core/reports/route";
 import * as configRoutes from "./core/config/route";
 import * as eventRoutes from "./core/events/route";
 import * as tableRoutes from "./modules/table-mgmt/route";
+import * as qrSelfOrderRoutes from "./modules/qr-self-order/route";
 import { errorHandler, notFoundHandler } from "./core/middleware/errorHandler";
 import { getActiveConfig } from "./core/config/loader";
 
@@ -72,6 +73,9 @@ export function createApp(): Express {
 
   // --- Table Management Module (FR-TBL-01, FR-TBL-02) ---
   app.use("/api/tables", tableRoutes.tableRoutes);
+
+  // --- QR Self-Order Module (FR-QR-02, NFR-07) ---
+  app.use("/api/public/tables", qrSelfOrderRoutes.qrSelfOrderRoutes);
 
   // --- SSE Events ---
   app.use("/api/events", eventRoutes.eventRoutes);

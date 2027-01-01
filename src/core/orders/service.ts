@@ -213,7 +213,7 @@ export async function generateDailyCode(now: Date = new Date()): Promise<string>
 }
 
 const orderInclude = {
-  orderItems: true,
+  orderItems: { include: { menuItem: { select: { name: true } } } },
   deliveryInfo: true,
   payments: true,
   table: { select: { id: true, number: true } },
@@ -266,7 +266,10 @@ export async function listOrders(query: {
   });
 }
 
-export async function createOrder(body: unknown) {
+export async function createOrder(
+  body: unknown,
+  options: { source?: "STAFF" | "QR" } = {}
+) {
   if (!isRecord(body)) {
     throw new ApiError(400, "VALIDATION_ERROR", "Body permintaan tidak valid.");
   }
@@ -288,6 +291,9 @@ export async function createOrder(body: unknown) {
     if (!table) {
       throw new ApiError(400, "VALIDATION_ERROR", `Meja dengan ID ${tableId} tidak ditemukan.`);
     }
+    if (body.customerName !== undefined && body.customerName !== null) {
+      customerName = requireNonEmptyString(body.customerName, "customerName", 100);
+    }
   } else {
     deliveryInfo = validateDeliveryInfo(body.deliveryInfo);
   }
@@ -303,6 +309,7 @@ export async function createOrder(body: unknown) {
       status: "NEW",
       customerName,
       total,
+      ...(options.source === "QR" ? { source: "QR" as const } : {}),
       ...(tableId !== null ? { table: { connect: { id: tableId } } } : {}),
       orderItems: {
         create: items.map((item) => ({

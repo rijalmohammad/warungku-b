@@ -12,6 +12,7 @@ interface OrderItem {
   quantity: number;
   unitPrice: number;
   note: string | null;
+  menuItem?: { name: string } | null;
 }
 
 interface Order {
@@ -19,6 +20,7 @@ interface Order {
   code: string;
   channel: string;
   status: OrderStatus;
+  source?: "STAFF" | "QR";
   customerName: string | null;
   total: number;
   createdAt: string;
@@ -246,6 +248,11 @@ export default function OrderBoard({ token, roles, features }: OrderBoardProps) 
                         <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
                           {CHANNEL_LABEL[order.channel] ?? order.channel}
                         </span>
+                        {order.source === "QR" && (
+                          <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700">
+                            QR
+                          </span>
+                        )}
                         {order.table && (
                           <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700">
                             Meja {order.table.number}
@@ -281,7 +288,7 @@ export default function OrderBoard({ token, roles, features }: OrderBoardProps) 
                       <ul className="mt-2 space-y-0.5 text-xs text-slate-600">
                         {order.orderItems.map((item) => (
                           <li key={item.id}>
-                            {item.quantity}x menu #{item.menuItemId}
+                            {item.quantity}x {item.menuItem?.name ?? `menu #${item.menuItemId}`}
                             {item.note ? ` (${item.note})` : ""}
                           </li>
                         ))}

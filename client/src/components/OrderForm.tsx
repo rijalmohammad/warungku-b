@@ -20,12 +20,16 @@ export interface FeatureFlags {
   channels: string[];
   tableManagement: boolean;
   paymentTiming: string;
+  kitchenDisplay: boolean;
+  qrSelfOrder: boolean;
 }
 
 const DEFAULT_FEATURES: FeatureFlags = {
   channels: ["TAKEAWAY"],
   tableManagement: false,
   paymentTiming: "PAY_FIRST",
+  kitchenDisplay: false,
+  qrSelfOrder: false,
 };
 
 export interface EditableOrder {

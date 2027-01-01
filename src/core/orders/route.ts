@@ -11,14 +11,36 @@ import {
   updateOrder,
   updateOrderStatus,
 } from "./service";
+import { getFeatureContext } from "../config/loader";
 
 const router = Router();
 const CASHIER_OR_OWNER = [...CASHIER, ...OWNER];
 
-// GET /api/orders — Papan pesanan kasir
+/**
+ * Pembacaan daftar pesanan untuk kasir/pemilik, dan untuk staf dapur
+ * ketika fitur Layar Dapur (kitchenDisplay) aktif (FR-KDS-01).
+ */
+function canReadOrders(req: Request, res: Response, next: NextFunction): void {
+  const roles = req.user?.roles ?? [];
+  if (roles.includes("OWNER") || roles.includes("CASHIER")) {
+    next();
+    return;
+  }
+  if (roles.includes("KITCHEN") && getFeatureContext().kitchenDisplay) {
+    next();
+    return;
+  }
+  res.status(403).json({
+    error: "FORBIDDEN",
+    message: "Akses ditolak: peran tidak memiliki izin.",
+  });
+}
+
+// GET /api/orders — Papan pesanan kasir / antrean dapur (KDS)
 router.get(
   "/",
-  authMiddleware(CASHIER_OR_OWNER),
+  authMiddleware(AUTHENTICATED),
+  canReadOrders,
   (req: Request, res: Response, next: NextFunction) => {
     listOrders({ status: req.query.status, date: req.query.date })
       .then((orders) => res.json(orders))
