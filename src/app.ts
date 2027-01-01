@@ -3,6 +3,10 @@ import cors from "cors";
 import express, { type Express, Request } from "express";
 import * as authRoutes from "./core/auth/route";
 import * as menuRoutes from "./core/menu/route";
+import * as orderRoutes from "./core/orders/route";
+import * as paymentRoutes from "./core/payments/route";
+import * as reportRoutes from "./core/reports/route";
+import * as eventRoutes from "./core/events/route";
 import { errorHandler, notFoundHandler } from "./core/middleware/errorHandler";
 
 /**
@@ -43,6 +47,16 @@ export function createApp(): Express {
 
   // --- Menu Routes (diberi proteksi RBAC) ---
   app.use("/api/menu-items", menuRoutes.menuRoutes);
+
+  // --- Order Routes ---
+  app.use("/api/orders", orderRoutes.orderRoutes);
+  app.use("/api/orders", paymentRoutes.paymentRoutes);
+
+  // --- Report Routes ---
+  app.use("/api/reports", reportRoutes.reportRoutes);
+
+  // --- SSE Events ---
+  app.use("/api/events", eventRoutes.eventRoutes);
 
   // --- Error Handlers (wajib paling akhir) ---
   app.use(notFoundHandler);
