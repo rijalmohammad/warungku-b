@@ -1,29 +1,21 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import LoginPage from "./components/LoginPage";
+import MenuManagement from "./components/MenuManagement";
 import "./index.css";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
 
-interface HealthResponse {
-  status: string;
-  product: string;
-  productName: string;
-  uptimeSeconds: number;
-  timestamp: string;
+interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  roles: string[];
 }
 
 type LoadState =
   | { kind: "loading" }
-  | { kind: "authenticated"; data: HealthResponse }
+  | { kind: "authenticated"; user: AuthUser }
   | { kind: "unauthenticated" };
-
-const defaultHealth = (): HealthResponse => ({
-  status: "ok",
-  product: "P1",
-  productName: "Warung Basic",
-  uptimeSeconds: 0,
-  timestamp: new Date().toISOString(),
-});
 
 export default function App() {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
@@ -31,32 +23,28 @@ export default function App() {
 
   useEffect(() => {
     const savedToken = localStorage.getItem("warungku_token");
-    if (savedToken) {
-      setToken(savedToken);
-      setState({ kind: "authenticated", data: defaultHealth() });
-    } else {
+    if (!savedToken) {
       setState({ kind: "unauthenticated" });
+      return;
     }
-  }, []);
 
-  useEffect(() => {
-    if (!token) return;
+    setToken(savedToken);
     fetch(`${API_BASE}/api/auth/me`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${savedToken}` },
     })
       .then((res) => {
         if (!res.ok) throw new Error("Token tidak valid");
         return res.json();
       })
-      .then(() => {
-        setState({ kind: "authenticated", data: defaultHealth() });
+      .then((data) => {
+        setState({ kind: "authenticated", user: data.user });
       })
       .catch(() => {
         localStorage.removeItem("warungku_token");
         setToken(null);
         setState({ kind: "unauthenticated" });
       });
-  }, [token]);
+  }, []);
 
   const handleLogin = async (creds: { email: string; password: string }) => {
     try {
@@ -69,7 +57,7 @@ export default function App() {
       if (response.ok && data.token) {
         localStorage.setItem("warungku_token", data.token);
         setToken(data.token);
-        setState({ kind: "authenticated", data: defaultHealth() });
+        setState({ kind: "authenticated", user: data.user });
       } else {
         throw new Error(data.message || "Login gagal");
       }
@@ -78,67 +66,49 @@ export default function App() {
     }
   };
 
-  useEffect(() => {
-    if (state.kind !== "authenticated") return;
-    const timer = setTimeout(() => {
-      fetch(`${API_BASE}/api/health`)
-        .then((res) => res.json())
-        .then(() => {
-          setState({
-            kind: "authenticated",
-            data: {
-              ...state.data,
-              uptimeSeconds: Math.round(
-                Date.now() / 1000 - new Date(state.data.timestamp).getTime() / 1000
-              ),
-              timestamp: new Date().toISOString(),
-            },
-          });
-        })
-        .catch(() => undefined);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [state.kind]);
+  const handleLogout = () => {
+    localStorage.removeItem("warungku_token");
+    setToken(null);
+    setState({ kind: "unauthenticated" });
+  };
 
-  if (state.kind === "unauthenticated" || state.kind === "loading") {
+  if (state.kind === "unauthenticated") {
     return <LoginPage handleLogin={handleLogin} />;
   }
 
+  if (state.kind === "loading" || !token) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+        <p className="text-sm text-slate-500">Memuat...</p>
+      </div>
+    );
+  }
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center px-6 py-12">
-      <header className="mb-8">
-        <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">
-          Software Product Line
-        </p>
-        <h1 className="mt-2 text-3xl font-bold text-slate-900">WarungKu</h1>
-        <p className="mt-1 text-slate-500">
-          Sistem pemesanan &amp; pembayaran restoran untuk warung, kafe, dan cloud kitchen.
-        </p>
+    <main className="mx-auto flex min-h-screen max-w-4xl flex-col px-6 py-12">
+      <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">
+            Software Product Line
+          </p>
+          <h1 className="mt-2 text-3xl font-bold text-slate-900">WarungKu</h1>
+          <p className="mt-1 text-slate-500">
+            Masuk sebagai {state.user.name} ({state.user.roles.join(", ")})
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+        >
+          Keluar
+        </button>
       </header>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">Status Aplikasi</h2>
-
-        <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-          <div className="rounded-lg bg-emerald-50 p-3">
-            <dt className="font-medium text-emerald-700">Status API</dt>
-            <dd className="text-emerald-900">{state.data.status}</dd>
-          </div>
-          <div className="rounded-lg bg-brand-50 p-3">
-            <dt className="font-medium text-brand-700">Produk Aktif</dt>
-            <dd className="text-brand-700">
-              {state.data.product} — {state.data.productName}
-            </dd>
-          </div>
-          <div className="rounded-lg bg-slate-50 p-3">
-            <dt className="font-medium text-slate-600">Uptime</dt>
-            <dd className="text-slate-800">{state.data.uptimeSeconds} detik</dd>
-          </div>
-        </dl>
-      </section>
+      <MenuManagement token={token} roles={state.user.roles} />
 
       <footer className="mt-8 text-xs text-slate-400">
-        Iterasi 2 — Auth & Menu (Milestone 1)
+        Iterasi 2 — Auth &amp; Menu (Milestone 1)
       </footer>
     </main>
   );

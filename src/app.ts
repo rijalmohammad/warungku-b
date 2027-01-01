@@ -3,7 +3,6 @@ import cors from "cors";
 import express, { type Express, Request } from "express";
 import * as authRoutes from "./core/auth/route";
 import * as menuRoutes from "./core/menu/route";
-import { authMiddleware, AUTHENTICATED } from "./middleware/auth";
 import { errorHandler, notFoundHandler } from "./core/middleware/errorHandler";
 
 /**
@@ -43,7 +42,7 @@ export function createApp(): Express {
   app.use("/api/auth", authRoutes.authRoutes);
 
   // --- Menu Routes (diberi proteksi RBAC) ---
-  app.use("/api/menu-items", authMiddleware(AUTHENTICATED), menuRoutes.menuRoutes);
+  app.use("/api/menu-items", menuRoutes.menuRoutes);
 
   // --- Error Handlers (wajib paling akhir) ---
   app.use(notFoundHandler);
