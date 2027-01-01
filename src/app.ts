@@ -6,8 +6,11 @@ import * as menuRoutes from "./core/menu/route";
 import * as orderRoutes from "./core/orders/route";
 import * as paymentRoutes from "./core/payments/route";
 import * as reportRoutes from "./core/reports/route";
+import * as configRoutes from "./core/config/route";
 import * as eventRoutes from "./core/events/route";
+import * as tableRoutes from "./modules/table-mgmt/route";
 import { errorHandler, notFoundHandler } from "./core/middleware/errorHandler";
+import { getActiveConfig } from "./core/config/loader";
 
 /**
  * Factory membuat instance Express app.
@@ -34,10 +37,19 @@ export function createApp(): Express {
 
   // --- Health Check (tanpa autentikasi) ---
   app.get("/api/health", (_req: Request, res) => {
+    let product = "P1";
+    let productName = "Warung Basic";
+    try {
+      const config = getActiveConfig();
+      product = config.product;
+      productName = config.name;
+    } catch {
+      // Konfigurasi belum diinisialisasi (mis. saat probe kesehatan awal).
+    }
     res.json({
       status: "ok",
-      product: "P1",
-      productName: "Warung Basic",
+      product,
+      productName,
       uptime: Math.round(process.uptime()),
     });
   });
@@ -54,6 +66,12 @@ export function createApp(): Express {
 
   // --- Report Routes ---
   app.use("/api/reports", reportRoutes.reportRoutes);
+
+  // --- Config Route (FR-CFG-02) ---
+  app.use("/api/config", configRoutes.configRoutes);
+
+  // --- Table Management Module (FR-TBL-01, FR-TBL-02) ---
+  app.use("/api/tables", tableRoutes.tableRoutes);
 
   // --- SSE Events ---
   app.use("/api/events", eventRoutes.eventRoutes);

@@ -212,7 +212,12 @@ export async function generateDailyCode(now: Date = new Date()): Promise<string>
   return `A-${String(maxNumber + 1).padStart(3, "0")}`;
 }
 
-const orderInclude = { orderItems: true, deliveryInfo: true, payments: true } as const;
+const orderInclude = {
+  orderItems: true,
+  deliveryInfo: true,
+  payments: true,
+  table: { select: { id: true, number: true } },
+} as const;
 
 export async function listOrders(query: {
   status?: unknown;

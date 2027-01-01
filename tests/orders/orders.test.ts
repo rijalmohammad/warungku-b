@@ -149,7 +149,7 @@ describe("POST /api/orders (FR-ORD-01, FR-ORD-02)", () => {
           ],
         },
       },
-      include: { orderItems: true, deliveryInfo: true, payments: true },
+      include: { orderItems: true, deliveryInfo: true, payments: true, table: { select: { id: true, number: true } } },
     });
   });
 
@@ -328,7 +328,7 @@ describe("PATCH /api/orders/:id (FR-ORD-04)", () => {
           create: [{ menuItemId: 1, quantity: 1, unitPrice: 25000, note: null }],
         },
       },
-      include: { orderItems: true, deliveryInfo: true, payments: true },
+      include: { orderItems: true, deliveryInfo: true, payments: true, table: { select: { id: true, number: true } } },
     });
   });
 

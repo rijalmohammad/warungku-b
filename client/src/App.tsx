@@ -3,6 +3,8 @@ import LoginPage from "./components/LoginPage";
 import MenuManagement from "./components/MenuManagement";
 import OrderBoard from "./components/OrderBoard";
 import SalesReport from "./components/SalesReport";
+import TableBoard from "./components/TableBoard";
+import type { FeatureFlags } from "./components/OrderForm";
 import "./index.css";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
@@ -14,17 +16,31 @@ interface AuthUser {
   roles: string[];
 }
 
+interface ActiveConfig {
+  product: string;
+  productCode: string;
+  features: FeatureFlags & Record<string, unknown>;
+  outlet: { name: string; address: string };
+}
+
 type LoadState =
   | { kind: "loading" }
   | { kind: "authenticated"; user: AuthUser }
   | { kind: "unauthenticated" };
 
-type Tab = "orders" | "menu" | "report";
+type Tab = "orders" | "tables" | "menu" | "report";
+
+const FALLBACK_FEATURES: FeatureFlags = {
+  channels: ["TAKEAWAY"],
+  tableManagement: false,
+  paymentTiming: "PAY_FIRST",
+};
 
 export default function App() {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [token, setToken] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("orders");
+  const [config, setConfig] = useState<ActiveConfig | null>(null);
 
   useEffect(() => {
     const savedToken = localStorage.getItem("warungku_token");
@@ -54,6 +70,16 @@ export default function App() {
       });
   }, []);
 
+  useEffect(() => {
+    if (state.kind !== "authenticated" || !token) return;
+    fetch(`${API_BASE}/api/config`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: ActiveConfig | null) => setConfig(data))
+      .catch(() => setConfig(null));
+  }, [state.kind, token]);
+
   const handleLogin = async (creds: { email: string; password: string }) => {
     try {
       const response = await fetch(`${API_BASE}/api/auth/login`, {
@@ -82,6 +108,7 @@ export default function App() {
   const handleLogout = () => {
     localStorage.removeItem("warungku_token");
     setToken(null);
+    setConfig(null);
     setState({ kind: "unauthenticated" });
   };
 
@@ -100,6 +127,8 @@ export default function App() {
   const canUseOrdersBoard =
     state.user.roles.includes("CASHIER") || state.user.roles.includes("OWNER");
   const isOwner = state.user.roles.includes("OWNER");
+  const features: FeatureFlags = config?.features ?? FALLBACK_FEATURES;
+  const canUseTables = canUseOrdersBoard && features.tableManagement;
 
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-12">
@@ -107,13 +136,16 @@ export default function App() {
         <div>
           <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">
             Software Product Line
+            {config ? ` · ${config.product}` : ""}
           </p>
-          <h1 className="mt-2 text-3xl font-bold text-slate-900">WarungKu</h1>
+          <h1 className="mt-2 text-3xl font-bold text-slate-900">
+            {config?.outlet.name ?? "WarungKu"}
+          </h1>
           <p className="mt-1 text-slate-500">
             Masuk sebagai {state.user.name} ({state.user.roles.join(", ")})
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {canUseOrdersBoard && (
             <button
               type="button"
@@ -125,6 +157,19 @@ export default function App() {
               }`}
             >
               Papan Pesanan
+            </button>
+          )}
+          {canUseTables && (
+            <button
+              type="button"
+              onClick={() => setTab("tables")}
+              className={`rounded-lg px-4 py-2 text-sm ${
+                tab === "tables"
+                  ? "bg-brand-600 text-white"
+                  : "border border-slate-300 text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              Denah Meja
             </button>
           )}
           <button
@@ -162,7 +207,9 @@ export default function App() {
       </header>
 
       {tab === "orders" && canUseOrdersBoard ? (
-        <OrderBoard token={token} roles={state.user.roles} />
+        <OrderBoard token={token} roles={state.user.roles} features={features} />
+      ) : tab === "tables" && canUseTables ? (
+        <TableBoard token={token} roles={state.user.roles} />
       ) : tab === "report" && isOwner ? (
         <SalesReport token={token} />
       ) : (
@@ -170,7 +217,7 @@ export default function App() {
       )}
 
       <footer className="mt-8 text-xs text-slate-400">
-        Iterasi 4 — Pembayaran Tunai, Laporan Harian &amp; Rilis P1 (Milestone 1)
+        Iterasi 5 — Kanal Makan di Tempat, Manajemen Meja, Pesan Antar &amp; Bayar di Akhir
       </footer>
     </main>
   );

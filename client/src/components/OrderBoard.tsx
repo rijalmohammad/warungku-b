@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import OrderForm, { type EditableOrder } from "./OrderForm";
+import OrderForm, { type EditableOrder, type FeatureFlags } from "./OrderForm";
 import PaymentModal from "./PaymentModal";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
@@ -24,12 +24,26 @@ interface Order {
   createdAt: string;
   orderItems: OrderItem[];
   payments?: Array<{ amount: number }>;
+  table?: { id: number; number: number } | null;
+  deliveryInfo?: {
+    recipientName: string;
+    phone: string;
+    address: string;
+    fee: number;
+  } | null;
 }
 
 interface OrderBoardProps {
   token: string;
   roles: string[];
+  features?: FeatureFlags;
 }
+
+const CHANNEL_LABEL: Record<string, string> = {
+  TAKEAWAY: "Bawa Pulang",
+  DINE_IN: "Makan di Tempat",
+  DELIVERY: "Pesan Antar",
+};
 
 const COLUMNS: Array<{ status: OrderStatus; title: string }> = [
   { status: "NEW", title: "Baru" },
@@ -60,7 +74,7 @@ function formatRupiah(value: number): string {
   }).format(value);
 }
 
-export default function OrderBoard({ token, roles }: OrderBoardProps) {
+export default function OrderBoard({ token, roles, features }: OrderBoardProps) {
   const canEdit = roles.includes("CASHIER") || roles.includes("OWNER");
   const canCancel = canEdit;
 
@@ -169,6 +183,7 @@ export default function OrderBoard({ token, roles }: OrderBoardProps) {
       {(formOpen || editing) && (
         <OrderForm
           token={token}
+          features={features}
           order={editing ? (editing as EditableOrder) : null}
           onSaved={handleSaved}
           onCancel={() => {
@@ -222,9 +237,32 @@ export default function OrderBoard({ token, roles }: OrderBoardProps) {
                       <div className="flex items-center justify-between">
                         <p className="font-semibold text-slate-900">{order.code}</p>
                         <span className="text-xs text-slate-500">
-                          {order.customerName ?? "-"}
+                          {order.customerName ??
+                            order.deliveryInfo?.recipientName ??
+                            (order.table ? `Meja ${order.table.number}` : "-")}
                         </span>
                       </div>
+                      <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-slate-500">
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                          {CHANNEL_LABEL[order.channel] ?? order.channel}
+                        </span>
+                        {order.table && (
+                          <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700">
+                            Meja {order.table.number}
+                          </span>
+                        )}
+                        {order.deliveryInfo && (
+                          <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">
+                            {order.deliveryInfo.recipientName} · {order.deliveryInfo.phone}
+                          </span>
+                        )}
+                      </p>
+                      {order.deliveryInfo && (
+                        <p className="mt-1 text-[11px] text-slate-500">
+                          {order.deliveryInfo.address} (ongkir{" "}
+                          {formatRupiah(order.deliveryInfo.fee)})
+                        </p>
+                      )}
                       <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">
                         {new Date(order.createdAt).toLocaleTimeString("id-ID", {
                           hour: "2-digit",
@@ -266,17 +304,28 @@ export default function OrderBoard({ token, roles }: OrderBoardProps) {
                               Bayar
                             </button>
                           )}
-                          {NEXT_STATUS[order.status] && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void changeStatus(order, NEXT_STATUS[order.status]!.status)
-                              }
-                              className="rounded bg-brand-600 px-2 py-1 text-xs font-medium text-white"
-                            >
-                              {NEXT_STATUS[order.status]!.label}
-                            </button>
-                          )}
+                          {NEXT_STATUS[order.status] && (() => {
+                            const next = NEXT_STATUS[order.status]!;
+                            const blockedByPayLater =
+                              features?.paymentTiming === "PAY_LATER" &&
+                              next.status === "COMPLETED" &&
+                              !isPaid;
+                            return (
+                              <button
+                                type="button"
+                                disabled={blockedByPayLater}
+                                title={
+                                  blockedByPayLater
+                                    ? "Pesanan harus lunas sebelum diselesaikan (Bayar di Akhir)."
+                                    : undefined
+                                }
+                                onClick={() => void changeStatus(order, next.status)}
+                                className="rounded bg-brand-600 px-2 py-1 text-xs font-medium text-white disabled:opacity-40"
+                              >
+                                {next.label}
+                              </button>
+                            );
+                          })()}
                           {order.status === "NEW" && (
                             <button
                               type="button"
